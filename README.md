@@ -27,4 +27,6 @@ After running `supabase/schema.sql` in the Supabase SQL Editor, run `supabase/se
 
 To switch an existing project from ranked activity ballots to the per-card preference controls, run `supabase/activity-preferences.sql` once. It preserves earlier submissions by converting first-place rankings to `Definitely`, lower rankings to `Interested`, and prior opt-outs to `No thanks`.
 
+To show participants anonymous availability totals on the calendar, run `supabase/availability-summary.sql` once. It returns per-day counts only; individual names and schedules remain private.
+
 All figures labeled **Estimate** are planning figures, and source links should be rechecked before reservations are made.

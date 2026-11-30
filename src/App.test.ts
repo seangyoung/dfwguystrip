@@ -71,6 +71,12 @@ describe('seed trip content', () => {
     expect(migration).toContain("'definitely', 'interested', 'no_thanks'")
   })
 
+  it('documents the anonymous availability summary migration', () => {
+    const migration = readFileSync('supabase/availability-summary.sql', 'utf8')
+    expect(migration).toContain('get_availability_summary')
+    expect(migration).toContain('grant execute on function public.get_availability_summary() to authenticated')
+  })
+
   it('provides a usable cost figure for every catalog item', () => {
     for (const activity of activities) {
       expect(activity.estimate).toMatch(/\$|[Ff]ree/)
