@@ -33,7 +33,7 @@ export interface ProposedItinerary {
   name: string
   estimatedCost: string
   note: string
-  days: { label: string; area: string; stops: string[]; fallback: string }[]
+  days: { label: string; area: string; stops: string[]; alternate: string }[]
 }
 
 export const activities: Activity[] = [
@@ -103,9 +103,9 @@ export const proposedItinerary: ProposedItinerary = {
   estimatedCost: 'Planning estimate: $350-$600 per person, before lodging, tax, and local transport',
   note: 'Built from the first-round preferences. Venue availability, showtimes, weather, and final group size still need confirmation before reservations.',
   days: [
-    { label: 'Thursday', area: 'Frisco → Southlake → Flower Mound', stops: ['iFLY Indoor Skydiving', 'Activate Games Southlake', 'Moviehouse & Eatery dinner + movie'], fallback: 'Texas Gun Experience in Grapevine is the indoor/adrenaline fallback.' },
-    { label: 'Friday', area: 'Arlington → Dallas', stops: ['Six Flags Over Texas', 'Medieval Times dinner tournament'], fallback: 'Make it a westbound evening instead: Fort Worth Stockyards + rodeo and Cattlemen\'s Steakhouse.' },
-    { label: 'Saturday', area: 'Plano → Frisco', stops: ['Go Ape Plano zipline + ropes course', 'National Videogame Museum', 'Whataburger send-off meal'], fallback: 'If weather closes Go Ape, substitute Fowling Warehouse Plano.' },
+    { label: 'Thursday', area: 'Frisco → Southlake → Flower Mound', stops: ['iFLY Indoor Skydiving', 'Activate Games Southlake', 'Moviehouse & Eatery dinner + movie'], alternate: "Fort Worth Stockyards + rodeo and Cattlemen's Steakhouse" },
+    { label: 'Friday', area: 'Arlington → Dallas', stops: ['Six Flags Over Texas', 'Medieval Times dinner tournament'], alternate: 'Texas Gun Experience in Grapevine' },
+    { label: 'Saturday', area: 'Plano → Frisco', stops: ['Go Ape Plano zipline + ropes course', 'National Videogame Museum', 'Whataburger send-off meal'], alternate: 'Fowling Warehouse Plano' },
   ],
 }
 

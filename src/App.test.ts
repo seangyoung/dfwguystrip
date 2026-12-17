@@ -43,13 +43,13 @@ describe('seed trip content', () => {
     expect(itineraries.find(itinerary => itinerary.id === 'premium')?.days[1].stops[0]).toMatch(/Zero-G OR Skydiving/)
   })
 
-  it('publishes the proposed phase-two itinerary and its fallbacks', () => {
+  it('publishes the proposed phase-two itinerary and its alternates', () => {
     expect(proposedItinerary.days).toHaveLength(3)
     expect(proposedItinerary.days.flatMap(day => day.stops)).toEqual(expect.arrayContaining([
       'iFLY Indoor Skydiving', 'Activate Games Southlake', 'Six Flags Over Texas',
       'Medieval Times dinner tournament', 'Go Ape Plano zipline + ropes course', 'National Videogame Museum',
     ]))
-    expect(proposedItinerary.days.every(day => day.fallback)).toBe(true)
+    expect(proposedItinerary.days.every(day => day.alternate)).toBe(true)
   })
 
   it('offers the four Thursday-Saturday phase-two date windows', () => {

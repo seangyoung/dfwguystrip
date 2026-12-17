@@ -135,7 +135,7 @@ function App() {
 
 function PhaseTwoChecklist({ setView }: { setView: (view: View) => void }) {
   const checklist = [
-    { view: 'itineraries' as const, label: 'Review the plan', detail: 'See the proposed three-day route and fallbacks.' },
+    { view: 'itineraries' as const, label: 'Review the plan', detail: 'See the proposed three-day route and alternates.' },
     { view: 'calendar' as const, label: 'Vote on dates', detail: 'Choose available, maybe, or unavailable for each proposed window.' },
   ]
 
@@ -198,7 +198,7 @@ function Activities({ user }: { user: SessionUser }) { return <Catalog dining={f
 function Dining({ user }: { user: SessionUser }) { return <Catalog dining user={user} /> }
 
 function Itineraries() {
-  return <section className="section page proposed-plan"><p className="eyebrow">PHASE 2 · PROPOSED ITINERARY</p><h1>{proposedItinerary.name}.</h1><p className="lede">A three-day route built from the group’s highest-supported activities, with one main meal each day and practical fallbacks. This is a working plan, not a reservation.</p><article className="itinerary proposed-itinerary"><div className="itinerary-head"><p>THURSDAY-SATURDAY · 2027</p><h2>{proposedItinerary.name}</h2><strong>{proposedItinerary.estimatedCost}</strong></div>{proposedItinerary.days.map(day => <div className="day proposed-day" key={day.label}><b>{day.label}</b><div><span className="day-area">{day.area}</span><ul>{day.stops.map(stop => <li key={stop}>{stop}</li>)}</ul><p><strong>Fallback:</strong> {day.fallback}</p></div></div>)}<p className="itinerary-note">{proposedItinerary.note}</p></article><section className="section plan-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>Pick the date that works.</h2><p>Go to the Calendar page and rate each of the four Thursday-Saturday windows. Your response applies to all three main activity days.</p></section></section>
+  return <section className="section page proposed-plan"><p className="eyebrow">PHASE 2 · PROPOSED ITINERARY</p><h1>{proposedItinerary.name}.</h1><p className="lede">A three-day route built from the group’s highest-supported activities, with one main meal each day and practical alternates. This is a working plan, not a reservation.</p><article className="itinerary proposed-itinerary"><div className="itinerary-head"><p>THURSDAY-SATURDAY · 2027</p><h2>{proposedItinerary.name}</h2><strong>{proposedItinerary.estimatedCost}</strong></div>{proposedItinerary.days.map(day => <div className="day proposed-day" key={day.label}><b>{day.label}</b><div><span className="day-area">{day.area}</span><ul>{day.stops.map(stop => <li key={stop}>{stop}</li>)}</ul><p><strong>Alternate:</strong> {day.alternate}</p></div></div>)}<p className="itinerary-note">{proposedItinerary.note}</p></article><section className="section plan-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>Pick the date that works.</h2><p>Go to the Calendar page and rate each of the four Thursday-Saturday windows. Your response applies to all three main activity days.</p></section></section>
 }
 
 function Vote({ user }: { user: SessionUser }) { const [ranked, setRanked] = useState(['zero-g', 'stockyards', 'gun-experience']); const [avoid, setAvoid] = useState<string[]>([]); const [comment, setComment] = useState(''); const [saved, setSaved] = useState(false); const [saveError, setSaveError] = useState(''); const voteActivities = activities.filter(activity => !isDining(activity))
