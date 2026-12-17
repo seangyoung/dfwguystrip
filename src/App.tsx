@@ -1,8 +1,8 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { activities, availabilityEnd, availabilityStart, candidateDates, itineraries, type Activity, type Availability } from './types'
+import { activities, availabilityEnd, availabilityStart, candidateDates, itineraries, proposedDates, proposedItinerary, type Activity, type Availability } from './types'
 import { hasSupabase, isCoordinator, supabase } from './supabase'
 
-type View = 'home' | 'activities' | 'dining' | 'calendar' | 'admin'
+type View = 'home' | 'itineraries' | 'activities' | 'dining' | 'calendar' | 'admin'
 type SessionUser = { email: string; id: string } | null
 type CoordinatorProfile = { id: string; email: string; display_name: string | null }
 type Preference = 'definitely' | 'interested' | 'no_thanks'
@@ -12,7 +12,7 @@ type CoordinatorAvailability = { profile_id: string; day: string; status: Availa
 type AvailabilitySummary = { day: string; status: Availability; response_count: number }
 
 const nav: { id: View; label: string }[] = [
-  { id: 'home', label: 'Trip Brief' }, { id: 'activities', label: 'Activities' },
+  { id: 'home', label: 'Trip Brief' }, { id: 'itineraries', label: 'Proposed Plan' }, { id: 'activities', label: 'Activities' },
   { id: 'dining', label: 'Dining' },
   { id: 'calendar', label: 'Calendar' },
 ]
@@ -123,6 +123,7 @@ function App() {
     </header>
     <main>
       {view === 'home' && <Home user={user} email={email} setEmail={setEmail} authMessage={authMessage} sendingMagicLink={sendingMagicLink} signIn={signIn} setView={setView} />}
+      {view === 'itineraries' && <Itineraries />}
       {view === 'activities' && <Activities user={user} />}
       {view === 'dining' && <Dining user={user} />}
       {view === 'calendar' && <Calendar user={user} />}
@@ -132,43 +133,22 @@ function App() {
   </div>
 }
 
-function SurveyChecklist({ user, setView }: { user: SessionUser; setView: (view: View) => void }) {
-  const [progress, setProgress] = useState({ activities: 0, dining: 0, dates: 0 })
-  const activityIds = new Set(activities.filter(activity => !isDining(activity)).map(activity => activity.id))
-  const diningIds = new Set(activities.filter(isDining).map(activity => activity.id))
-
-  useEffect(() => {
-    if (!supabase || !user || user.id === 'demo-user') return
-    Promise.all([
-      supabase.from('activity_votes').select('activity_id').eq('profile_id', user.id),
-      supabase.from('availability_responses').select('day').eq('profile_id', user.id),
-    ]).then(([voteResult, dateResult]) => {
-      if (voteResult.error || dateResult.error) return
-      const votedIds = new Set((voteResult.data ?? []).map(vote => vote.activity_id))
-      setProgress({
-        activities: [...activityIds].filter(id => votedIds.has(id)).length,
-        dining: [...diningIds].filter(id => votedIds.has(id)).length,
-        dates: dateResult.data?.length ?? 0,
-      })
-    })
-  }, [user])
-
+function PhaseTwoChecklist({ setView }: { setView: (view: View) => void }) {
   const checklist = [
-    { view: 'activities' as const, label: 'Activities', detail: user ? `${progress.activities} of ${activityIds.size} rated` : 'Sign in to rate options' },
-    { view: 'dining' as const, label: 'Dining', detail: user ? `${progress.dining} of ${diningIds.size} rated` : 'Sign in to rate options' },
-    { view: 'calendar' as const, label: 'Calendar', detail: user ? `${progress.dates} dates marked` : 'Sign in to mark dates' },
+    { view: 'itineraries' as const, label: 'Review the plan', detail: 'See the proposed three-day route and fallbacks.' },
+    { view: 'calendar' as const, label: 'Vote on dates', detail: 'Choose available, maybe, or unavailable for each proposed window.' },
   ]
 
-  return <section className="section survey-checklist"><div><p className="eyebrow">YOUR PHASE 1 CHECKLIST</p><h2>Three inputs. One great weekend.</h2><p>Responses close <b>December 15, 2026</b>. We will use the results to create 2027 itinerary options.</p></div><div className="checklist-cards">{checklist.map((item, index) => <button key={item.label} onClick={() => setView(item.view)}><span>{index + 1}</span><b>{item.label}</b><small>{item.detail}</small><i>Open →</i></button>)}</div></section>
+  return <section className="section survey-checklist"><div><p className="eyebrow">PHASE 2 CHECKLIST</p><h2>The plan is taking shape.</h2><p>First-round preferences produced one proposed weekend. Review it, then vote on the four Thursday-Saturday date windows.</p></div><div className="checklist-cards phase-two-cards">{checklist.map((item, index) => <button key={item.label} onClick={() => setView(item.view)}><span>{index + 1}</span><b>{item.label}</b><small>{item.detail}</small><i>Open →</i></button>)}</div></section>
 }
 
 function Home({ user, email, setEmail, authMessage, sendingMagicLink, signIn, setView }: { user: SessionUser; email: string; setEmail: (value: string) => void; authMessage: string; sendingMagicLink: boolean; signIn: (event: FormEvent) => void; setView: (view: View) => void }) {
   return <>
-    <section className="hero"><p className="eyebrow">PHASE 1 · PREFERENCE SURVEY</p><h1>Help shape<br /><em>the trip of a lifetime.</em></h1><p className="hero-copy">We are gathering the group’s appetite for big adventures, Texas originals, great meals, and the 2027 dates that actually work.</p><div className="hero-actions"><button className="primary" onClick={() => setView('activities')}>Choose activities</button><button className="text-button" onClick={() => setView('dining')}>Rate dining →</button></div><div className="hero-stamp"><b>6–10</b><span>good men<br />expected</span></div></section>
-    <section className="notice"><span className="notice-mark">1</span><div><b>Phase 1: tell us what works for you</b><p>Rate the activities and dining options, then mark your 2027 availability.</p></div><div className="deadline"><span>Responses close</span><b>December 15, 2026</b><small>Phase 2 follows</small></div></section>
-    <section className="section split-intro"><div><p className="eyebrow">WHAT WE NEED</p><h2>Three quick inputs.</h2></div><p>There is no itinerary to commit to yet. Your responses will help us build a few realistic 2027 options around what the group actually wants and when everyone can travel.</p></section>
-    <SurveyChecklist user={user} setView={setView} />
-    {!user && <section id="sign-in" className="sign-in"><div><p className="eyebrow">PARTICIPANT ACCESS</p><h2>Bring your opinion.</h2><p>Enter your email and we will send a password-free sign-in link for voting and availability.</p></div><form onSubmit={signIn} noValidate><label htmlFor="email">Email address</label><input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /><button className="primary" type="submit" disabled={sendingMagicLink}>{sendingMagicLink ? 'Sending link...' : 'Send me a sign-in link'}</button>{authMessage && <p className="form-note" role="status">{authMessage}</p>}</form></section>}
+    <section className="hero"><p className="eyebrow">PHASE 2 · PROPOSED WEEKEND</p><h1>Now let’s<br /><em>make it real.</em></h1><p className="hero-copy">The group’s preferences point to a high-adventure DFW weekend. Review the proposed plan, then tell us which of four date windows work.</p><div className="hero-actions"><button className="primary" onClick={() => setView('itineraries')}>See the proposed plan</button><button className="text-button" onClick={() => setView('calendar')}>Vote on dates →</button></div><div className="hero-stamp"><b>6–10</b><span>good men<br />expected</span></div></section>
+    <section className="notice"><span className="notice-mark">2</span><div><b>Phase 2: choose the trip window</b><p>The activity and dining votes shaped the route. Now we need the best Thursday-Saturday dates.</p></div><div className="deadline"><span>Next step</span><b>Vote on four dates</b><small>Then reservations</small></div></section>
+    <section className="section split-intro"><div><p className="eyebrow">WHAT WE NEED</p><h2>One plan. Four possible weekends.</h2></div><p>Sign in, review the proposed itinerary, and mark each three-day date window as available, maybe, or unavailable. The coordinator will use those results to select the trip date and begin booking.</p></section>
+    <PhaseTwoChecklist setView={setView} />
+    {!user && <section id="sign-in" className="sign-in"><div><p className="eyebrow">PARTICIPANT ACCESS</p><h2>Cast your date vote.</h2><p>Enter your email and we will send a password-free sign-in link to save your responses.</p></div><form onSubmit={signIn} noValidate><label htmlFor="email">Email address</label><input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /><button className="primary" type="submit" disabled={sendingMagicLink}>{sendingMagicLink ? 'Sending link...' : 'Send me a sign-in link'}</button>{authMessage && <p className="form-note" role="status">{authMessage}</p>}</form></section>}
   </>
 }
 
@@ -217,7 +197,9 @@ function Catalog({ dining, user }: { dining: boolean; user: SessionUser }) {
 function Activities({ user }: { user: SessionUser }) { return <Catalog dining={false} user={user} /> }
 function Dining({ user }: { user: SessionUser }) { return <Catalog dining user={user} /> }
 
-function Itineraries() { return <section className="section page"><p className="eyebrow">THREE SHAPES OF A WEEKEND</p><h1>Compare the routes.</h1><p className="lede">These are working concepts. We will choose one anchor experience, then refine around participant availability and real booking windows.</p><div className="itinerary-grid">{itineraries.map(item => <article className="itinerary" key={item.id}><div className="itinerary-head"><p>{item.theme}</p><h2>{item.name}</h2><strong>{item.estimatedCost}</strong></div>{item.days.map(day => <div className="day" key={day.label}><b>{day.label}</b><ul>{day.stops.map(stop => <li key={stop}>{stop}</li>)}</ul></div>)}<p className="itinerary-note">{item.id === 'premium' ? 'The Zero-G / skydiving slot is deliberately an either/or choice.' : item.subtitle}</p></article>)}</div></section> }
+function Itineraries() {
+  return <section className="section page proposed-plan"><p className="eyebrow">PHASE 2 · PROPOSED ITINERARY</p><h1>{proposedItinerary.name}.</h1><p className="lede">A three-day route built from the group’s highest-supported activities, with one main meal each day and practical fallbacks. This is a working plan, not a reservation.</p><article className="itinerary proposed-itinerary"><div className="itinerary-head"><p>THURSDAY-SATURDAY · 2027</p><h2>{proposedItinerary.name}</h2><strong>{proposedItinerary.estimatedCost}</strong></div>{proposedItinerary.days.map(day => <div className="day proposed-day" key={day.label}><b>{day.label}</b><div><span className="day-area">{day.area}</span><ul>{day.stops.map(stop => <li key={stop}>{stop}</li>)}</ul><p><strong>Fallback:</strong> {day.fallback}</p></div></div>)}<p className="itinerary-note">{proposedItinerary.note}</p></article><section className="section plan-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>Pick the date that works.</h2><p>Go to the Calendar page and rate each of the four Thursday-Saturday windows. Your response applies to all three main activity days.</p></section></section>
+}
 
 function Vote({ user }: { user: SessionUser }) { const [ranked, setRanked] = useState(['zero-g', 'stockyards', 'gun-experience']); const [avoid, setAvoid] = useState<string[]>([]); const [comment, setComment] = useState(''); const [saved, setSaved] = useState(false); const [saveError, setSaveError] = useState(''); const voteActivities = activities.filter(activity => !isDining(activity))
   if (!user) return <RequireSignIn title="Cast your vote" />
@@ -275,10 +257,23 @@ function Calendar({ user }: { user: SessionUser }) {
   const setDates = (dates: string[], status?: Availability) => { setEntries(current => { const next = { ...current }; dates.forEach(date => { if (status) next[date] = status; else delete next[date] }); return next }); setSaved(false) }
   const moveMonth = (direction: number) => setMonthCursor(new Date(Date.UTC(year, month + direction, 1)))
   const formatDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+  const proposedWindows = proposedDates.map(option => {
+    const dates = [option.start, addDays(option.start, 1), option.end]
+    const responses = dates.map(date => entries[date])
+    const status = responses.every(response => response === responses[0]) ? responses[0] : undefined
+    const groupTotals = dates.reduce((total, date) => {
+      const day = groupAvailability[date] ?? { available: 0, maybe: 0, unavailable: 0 }
+      total.available += day.available
+      total.maybe += day.maybe
+      total.unavailable += day.unavailable
+      return total
+    }, { available: 0, maybe: 0, unavailable: 0 })
+    return { ...option, dates, status, groupTotals }
+  })
 
   async function saveAvailability() { if (supabase && participant.id !== 'demo-user') { const markedDates = Object.keys(entries); if (markedDates.length) { const { data: seededDates, error: seedError } = await supabase.from('candidate_dates').select('day').in('day', markedDates); if (seedError) { setSaveError(seedError.message); return } if ((seededDates?.length ?? 0) !== markedDates.length) { setSaveError('The availability calendar has not been seeded in Supabase yet. The coordinator should rerun supabase/seed.sql in the Supabase SQL Editor, then try again.'); return } } const { error: deleteError } = await supabase.from('availability_responses').delete().eq('profile_id', participant.id); if (deleteError) { setSaveError(deleteError.message); return } const rows = markedDates.map(day => ({ profile_id: participant.id, day, status: entries[day] })); if (rows.length) { const { error } = await supabase.from('availability_responses').upsert(rows); if (error) { setSaveError(error.message); return } } } setSaveError(''); setSaved(true); await loadGroupAvailability() }
 
-  return <section className="section page calendar-page"><p className="eyebrow">2027 DATE AVAILABILITY</p><h1>Show us your calendar.</h1><p className="lede">Every day in 2027 is selectable. Tap an individual day to cycle available, maybe, unavailable, then not marked. Use the weekend controls to mark a whole Friday–Sunday block at once.</p><div className="page-banner calendar-banner" role="img" aria-label="Members of the DFW Guys Trip group on a previous trip" /><div className="availability-key">{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <span className={status} key={status}>{availabilityLabels[status]}</span>)}</div><p className="group-pulse"><b>Group pulse:</b> each anonymous dot represents one saved response - green is available, orange is maybe, and red is unavailable.</p>{summaryError && <p className="calendar-summary-error">{summaryError}</p>}<div className="calendar-card"><div className="month-nav"><button onClick={() => moveMonth(-1)} disabled={monthCursor <= firstMonth}>←</button><h2>{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthCursor)}</h2><button onClick={() => moveMonth(1)} disabled={monthCursor >= lastMonth}>→</button></div><div className="calendar-tools"><b>Mark this month’s weekends:</b>{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <button key={status} className={status} onClick={() => setDates(monthWeekendDates, status)}>{availabilityLabels[status]}</button>)}<button onClick={() => setDates(monthWeekendDates)}>Clear</button></div><div className="weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <span key={day} className={['Fri', 'Sat', 'Sun'].includes(day) ? 'weekend-label' : ''}>{day}</span>)}</div><div className="dates">{cells.map((day, index) => { if (!day) return <span key={'blank' + index} />; const date = dateString(day); const status = entries[date]; const groupTotals = groupAvailability[date] ?? { available: 0, maybe: 0, unavailable: 0 }; const groupLabel = `${groupTotals.available} available, ${groupTotals.maybe} maybe, ${groupTotals.unavailable} unavailable`; const isWeekend = [0, 5, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay()); return <button key={date} className={`${status ?? 'unmarked'} ${isWeekend ? 'weekend' : ''}`} onClick={() => cycle(date)}><b>{day}</b><small>{status ? availabilityLabels[status] : 'Not marked'}</small><span className="group-dots" aria-label={`Group availability: ${groupLabel}`}>{(['available', 'maybe', 'unavailable'] as Availability[]).flatMap(groupStatus => Array.from({ length: groupTotals[groupStatus] }, (_, dot) => <i className={groupStatus} key={`${groupStatus}-${dot}`} />))}</span></button> })}</div></div><div className="weekend-blocks"><h2>Weekend blocks</h2><p>Use these when the whole three-day stretch has the same answer.</p>{weekends.map(dates => <article key={dates[0]}><b>{formatDate(dates[0])}–{formatDate(dates[dates.length - 1])}</b><div>{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <button key={status} className={status} onClick={() => setDates(dates, status)}>{availabilityLabels[status]}</button>)}<button onClick={() => setDates(dates)}>Clear</button></div></article>)}</div><div className="response-summary"><h2>Your response</h2>{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <p key={status}><span className={status}></span><b>{Object.values(entries).filter(value => value === status).length}</b> {availabilityLabels[status].toLowerCase()} dates</p>)}<p><b>{Object.keys(entries).length}</b> marked dates</p></div><button className="primary" onClick={saveAvailability}>Save availability</button>{saved && <p className="saved">{supabase ? 'Your availability is saved.' : 'Saved locally for this preview.'}</p>}{saveError && <p className="error">Could not save: {saveError}</p>}</section>
+  return <section className="section page calendar-page"><p className="eyebrow">PHASE 2 · DATE VOTE</p><h1>Which weekend works?</h1><p className="lede">Rate each proposed Thursday-Saturday trip window. Your choice applies to all three main activity days and saves when you press the button below.</p><div className="page-banner calendar-banner" role="img" aria-label="Members of the DFW Guys Trip group on a previous trip" /><div className="availability-key">{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <span className={status} key={status}>{availabilityLabels[status]}</span>)}</div><p className="group-pulse"><b>Group pulse:</b> each anonymous dot represents one saved response - green is available, orange is maybe, and red is unavailable.</p>{summaryError && <p className="calendar-summary-error">{summaryError}</p>}<section className="proposed-date-vote"><div><p className="eyebrow">CHOOSE ALL THAT APPLY</p><h2>Four proposed windows.</h2></div><div className="proposed-date-grid">{proposedWindows.map(option => <article key={option.start} className={option.status ? `date-option ${option.status}` : 'date-option'}><p>{option.label}</p><h3>{formatDate(option.start)}–{formatDate(option.end)}, 2027</h3><small>{option.note}</small><div className="date-pulse" aria-label={`${option.groupTotals.available} available, ${option.groupTotals.maybe} maybe, ${option.groupTotals.unavailable} unavailable responses across this trip window`}><span className="available">{option.groupTotals.available} available</span><span className="maybe">{option.groupTotals.maybe} maybe</span><span className="unavailable">{option.groupTotals.unavailable} unavailable</span></div><div className="preference-control" role="group" aria-label={`Your availability for ${option.label}`} >{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <button key={status} className={option.status === status ? `selected ${status}` : status} onClick={() => setDates(option.dates, status)}>{availabilityLabels[status]}</button>)}</div><button className="clear-date-vote" onClick={() => setDates(option.dates)}>Clear my choice</button></article>)}</div></section><details className="calendar-details"><summary>Need to update another 2027 date?</summary><p>The full calendar remains available for reference and individual date changes.</p><div className="calendar-card"><div className="month-nav"><button onClick={() => moveMonth(-1)} disabled={monthCursor <= firstMonth}>←</button><h2>{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthCursor)}</h2><button onClick={() => moveMonth(1)} disabled={monthCursor >= lastMonth}>→</button></div><div className="calendar-tools"><b>Mark this month’s weekends:</b>{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <button key={status} className={status} onClick={() => setDates(monthWeekendDates, status)}>{availabilityLabels[status]}</button>)}<button onClick={() => setDates(monthWeekendDates)}>Clear</button></div><div className="weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <span key={day} className={['Fri', 'Sat', 'Sun'].includes(day) ? 'weekend-label' : ''}>{day}</span>)}</div><div className="dates">{cells.map((day, index) => { if (!day) return <span key={'blank' + index} />; const date = dateString(day); const status = entries[date]; const groupTotals = groupAvailability[date] ?? { available: 0, maybe: 0, unavailable: 0 }; const groupLabel = `${groupTotals.available} available, ${groupTotals.maybe} maybe, ${groupTotals.unavailable} unavailable`; const isWeekend = [0, 5, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay()); return <button key={date} className={`${status ?? 'unmarked'} ${isWeekend ? 'weekend' : ''}`} onClick={() => cycle(date)}><b>{day}</b><small>{status ? availabilityLabels[status] : 'Not marked'}</small><span className="group-dots" aria-label={`Group availability: ${groupLabel}`}>{(['available', 'maybe', 'unavailable'] as Availability[]).flatMap(groupStatus => Array.from({ length: groupTotals[groupStatus] }, (_, dot) => <i className={groupStatus} key={`${groupStatus}-${dot}`} />))}</span></button> })}</div></div></details><div className="response-summary"><h2>Your response</h2>{(['available', 'maybe', 'unavailable'] as Availability[]).map(status => <p key={status}><span className={status}></span><b>{Object.values(entries).filter(value => value === status).length}</b> {availabilityLabels[status].toLowerCase()} dates</p>)}<p><b>{Object.keys(entries).length}</b> marked dates</p></div><button className="primary" onClick={saveAvailability}>Save date votes</button>{saved && <p className="saved">{supabase ? 'Your date votes are saved.' : 'Saved locally for this preview.'}</p>}{saveError && <p className="error">Could not save: {saveError}</p>}</section>
 }
 
 function RequireSignIn({ title }: { title: string }) { return <section className="section page empty-state"><p className="eyebrow">PARTICIPANT ACCESS</p><h1>{title}.</h1><p>Sign in from the Trip Brief page to add your response.</p></section> }

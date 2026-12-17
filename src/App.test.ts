@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { activities, candidateDates, itineraries } from './types'
+import { activities, candidateDates, itineraries, proposedDates, proposedItinerary } from './types'
 
 describe('seed trip content', () => {
   it('keeps Andretti as an alternate', () => {
@@ -41,6 +41,24 @@ describe('seed trip content', () => {
 
   it('models Zero-G and skydiving as an either-or slot', () => {
     expect(itineraries.find(itinerary => itinerary.id === 'premium')?.days[1].stops[0]).toMatch(/Zero-G OR Skydiving/)
+  })
+
+  it('publishes the proposed phase-two itinerary and its fallbacks', () => {
+    expect(proposedItinerary.days).toHaveLength(3)
+    expect(proposedItinerary.days.flatMap(day => day.stops)).toEqual(expect.arrayContaining([
+      'iFLY Indoor Skydiving', 'Activate Games Southlake', 'Six Flags Over Texas',
+      'Medieval Times dinner tournament', 'Go Ape Plano zipline + ropes course', 'National Videogame Museum',
+    ]))
+    expect(proposedItinerary.days.every(day => day.fallback)).toBe(true)
+  })
+
+  it('offers the four Thursday-Saturday phase-two date windows', () => {
+    expect(proposedDates.map(option => [option.start, option.end])).toEqual([
+      ['2027-04-15', '2027-04-17'],
+      ['2027-05-06', '2027-05-08'],
+      ['2027-06-24', '2027-06-26'],
+      ['2027-10-07', '2027-10-09'],
+    ])
   })
 
   it('provides distinct candidate dates across multiple months', () => {

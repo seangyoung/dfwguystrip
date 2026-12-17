@@ -22,6 +22,20 @@ export interface Itinerary {
   days: { label: string; stops: string[] }[]
 }
 
+export interface ProposedDate {
+  label: string
+  start: string
+  end: string
+  note: string
+}
+
+export interface ProposedItinerary {
+  name: string
+  estimatedCost: string
+  note: string
+  days: { label: string; area: string; stops: string[]; fallback: string }[]
+}
+
 export const activities: Activity[] = [
   { id: 'zero-g', name: 'Zero-G OR Skydiving', category: 'Bucket-list adrenaline', tier: 'flagship', estimate: 'Skydiving estimate: $299-$450 / Zero-G: from $8,900 plus tax', restriction: 'Zero-G is a flight-specific booking; skydiving has age, weight, and medical requirements.', seasonal: 'Weather affects skydiving. Zero-G dates are limited.', sourceUrl: 'https://www.gozerog.com/faq', note: 'Mutually exclusive headline slot. Participants can choose their preferred option.' },
   { id: 'speedway', name: 'Texas Motor Speedway driving experience', category: 'Motorsports', tier: 'flagship', estimate: 'Estimate: $100 ride-along / $450-$2,600 driving package', restriction: 'Driver age/license, waiver, and package rules apply. NASCAR driving packages add a $44.99 license/insurance fee.', seasonal: 'Schedule-dependent.', sourceUrl: 'https://www.texasmotorspeedway.com/events/driving-experiences/', note: 'A high-energy alternative for the group.' },
@@ -82,6 +96,24 @@ export const itineraries: Itinerary[] = [
     { label: 'Day 2', stops: ['Lewisville Lake jet skis or tritoon', 'Coyote Drive-In'] },
     { label: 'Day 3', stops: ['BEP + National Videogame Museum OR Texas Gun Experience'] },
   ] },
+]
+
+export const proposedItinerary: ProposedItinerary = {
+  name: 'DFW High-Adventure Weekend',
+  estimatedCost: 'Planning estimate: $350-$600 per person, before lodging, tax, and local transport',
+  note: 'Built from the first-round preferences. Venue availability, showtimes, weather, and final group size still need confirmation before reservations.',
+  days: [
+    { label: 'Thursday', area: 'Frisco → Southlake → Flower Mound', stops: ['iFLY Indoor Skydiving', 'Activate Games Southlake', 'Moviehouse & Eatery dinner + movie'], fallback: 'Texas Gun Experience in Grapevine is the indoor/adrenaline fallback.' },
+    { label: 'Friday', area: 'Arlington → Dallas', stops: ['Six Flags Over Texas', 'Medieval Times dinner tournament'], fallback: 'Make it a westbound evening instead: Fort Worth Stockyards + rodeo and Cattlemen\'s Steakhouse.' },
+    { label: 'Saturday', area: 'Plano → Frisco', stops: ['Go Ape Plano zipline + ropes course', 'National Videogame Museum', 'Whataburger send-off meal'], fallback: 'If weather closes Go Ape, substitute Fowling Warehouse Plano.' },
+  ],
+}
+
+export const proposedDates: ProposedDate[] = [
+  { label: 'Option A', start: '2027-04-15', end: '2027-04-17', note: 'Best current availability match; Friday Six Flags date.' },
+  { label: 'Option B', start: '2027-05-06', end: '2027-05-08', note: 'Strong spring backup with no recorded conflicts.' },
+  { label: 'Option C', start: '2027-06-24', end: '2027-06-26', note: 'Early-summer alternate; needs a few more confirmations.' },
+  { label: 'Option D', start: '2027-10-07', end: '2027-10-09', note: 'Fall alternate with no recorded conflicts so far.' },
 ]
 
 export const availabilityStart = '2027-01-01'
